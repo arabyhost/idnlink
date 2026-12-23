@@ -12,7 +12,7 @@ for engine in pdflatex xelatex lualatex; do
     echo "$engine: ${done:-did not finish}, wrong: $wrong"
     if [ -z "$done" ] || [ "$wrong" != 0 ]; then
         bad=1
-        grep -A4 '^! ' "$out/cases.txt" | head -40
+        grep -A3 '^! ' "$out/cases.txt" | awk '!seen[$0]++' | head -24
     fi
     $engine -interaction=nonstopmode -output-directory="$out" tests/wrong.tex > "$out/wrong.txt" 2>&1
     for word in 'has a space in' 'longer than 63' 'has an Arabic tatweel'; do

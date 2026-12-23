@@ -15,6 +15,8 @@ SCRIPTS = {
     'hangul': list(range(0xAC00, 0xD7A4)),
     'far': list(range(0x20000, 0x2A6DE)),
 }
+# leave out letters that a domain name never keeps, such as the long s
+SCRIPTS = {name: [c for c in chars if unicodedata.normalize('NFKC', chr(c)) == chr(c)] for name, chars in SCRIPTS.items()}
 ASCII = [ord(c) for c in 'abcdefghijklmnopqrstuvwxyz0123456789']
 
 
@@ -33,11 +35,11 @@ while len(lines) < 400:
         label = label[:2] + '-' + label[2:]
     if len(ascii_form(label)) > 63:
         continue
-    lines.append('\\check{%s.%s}{%s.%s}%%' % (label, 'com', ascii_form(label), 'com'))
+    lines.append('\\mustbe{%s.%s}{%s.%s}%%' % (label, 'com', ascii_form(label), 'com'))
     # the same name in capitals has the same answer
     if chars is SCRIPTS['cyrillic'] or chars is SCRIPTS['latin']:
         big = ''.join(c.upper() if len(c.upper()) == 1 and c.upper().lower() == c else c for c in label)
-        lines.append('\\check{%s.%s}{%s.%s}%%' % (big, 'COM', ascii_form(label), 'com'))
+        lines.append('\\mustbe{%s.%s}{%s.%s}%%' % (big, 'COM', ascii_form(label), 'com'))
 
 with open('tests/random.inc', 'w', encoding='utf-8') as out:
     out.write('\n'.join(lines) + '\n')

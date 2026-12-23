@@ -6,8 +6,8 @@
 \cs_generate_variant:Nn \str_if_eq:nnTF { Ve }
 \msg_new:nnn { test } { wrong } { #1~->~\iow_newline: got~~~~~~#2~\iow_newline: expected~#3 }
 \cs_generate_variant:Nn \msg_error:nnnnn { nnnVe }
-% \check{address}{expected}
-\NewDocumentCommand \check { m m }
+% \mustbe{address}{expected}
+\NewDocumentCommand \mustbe { m m }
   {
     \idntoascii {#1} \result
     \int_gincr:N \g_checks_int
@@ -19,35 +19,35 @@
 \begin{document}
 \catcode`\%=12
 \catcode`\#=12
-\check{example.com}{example.com}
-\check{Example.COM}{example.com}
-\check{موقع.مصر}{xn--4gbrim.xn--wgbh1c}
-\check{رسيل.السعودية}{xn--wgbe5cxa.xn--mgberp4a5d4ar}
-\check{اتصالات.امارات}{xn--mgbaakc7dvf.xn--mgbaam7a8h}
-\check{عربي-هوست.com}{xn----0mchzm6a9gip.com}
-\check{bücher.example}{xn--bcher-kva.example}
-\check{BÜCHER.example}{xn--bcher-kva.example}
-\check{президент.рф}{xn--d1abbgf6aiiy.xn--p1ai}
-\check{ПРЕЗИДЕНТ.РФ}{xn--d1abbgf6aiiy.xn--p1ai}
-\check{ελλάδα.ελ}{xn--hxakic4aa.xn--qxam}
-\check{例え.テスト}{xn--r8jz45g.xn--zckzah}
-\check{例え。テスト}{xn--r8jz45g.xn--zckzah}
-\check{straße.de}{xn--strae-oqa.de}
-\check{https://موقع.مصر}{https://xn--4gbrim.xn--wgbh1c}
-\check{https://موقع.مصر/}{https://xn--4gbrim.xn--wgbh1c/}
-\check{https://موقع.مصر:8443/a?b=c#d}{https://xn--4gbrim.xn--wgbh1c:8443/a?b=c#d}
-\check{https://موقع.مصر/من-نحن}{https://xn--4gbrim.xn--wgbh1c/%D9%85%D9%86-%D9%86%D8%AD%D9%86}
-\check{https://example.com/a%20b/\%D9\%85}{https://example.com/a%20b/%D9%85}
-\check{https://example.com/a_b/a\_b/~me/\#x}{https://example.com/a_b/a_b/~me/#x}
-\check{https://example.com/a b}{https://example.com/a%20b}
-\check{https://example.com/?q=€&r=👋}{https://example.com/?q=%E2%82%AC&r=%F0%9F%91%8B}
-\check{https://example.com/@موقع}{https://example.com/@%D9%85%D9%88%D9%82%D8%B9}
-\check{https://me@موقع.مصر/}{https://me@xn--4gbrim.xn--wgbh1c/}
-\check{info@موقع.مصر}{info@xn--4gbrim.xn--wgbh1c}
-\check{mailto:info@موقع.مصر?subject=سؤال}{mailto:info@xn--4gbrim.xn--wgbh1c?subject=%D8%B3%D8%A4%D8%A7%D9%84}
-\check{معلومات@موقع.مصر}{%D9%85%D8%B9%D9%84%D9%88%D9%85%D8%A7%D8%AA@xn--4gbrim.xn--wgbh1c}
+\mustbe{example.com}{example.com}
+\mustbe{Example.COM}{example.com}
+\mustbe{موقع.مصر}{xn--4gbrim.xn--wgbh1c}
+\mustbe{رسيل.السعودية}{xn--wgbe5cxa.xn--mgberp4a5d4ar}
+\mustbe{اتصالات.امارات}{xn--mgbaakc7dvf.xn--mgbaam7a8h}
+\mustbe{عربي-هوست.com}{xn----0mchzm6a9gip.com}
+\mustbe{bücher.example}{xn--bcher-kva.example}
+\mustbe{BÜCHER.example}{xn--bcher-kva.example}
+\mustbe{президент.рф}{xn--d1abbgf6aiiy.xn--p1ai}
+\mustbe{ПРЕЗИДЕНТ.РФ}{xn--d1abbgf6aiiy.xn--p1ai}
+\mustbe{ελλάδα.ελ}{xn--hxakic4aa.xn--qxam}
+\mustbe{例え.テスト}{xn--r8jz45g.xn--zckzah}
+\mustbe{例え。テスト}{xn--r8jz45g.xn--zckzah}
+\mustbe{straße.de}{xn--strae-oqa.de}
+\mustbe{https://موقع.مصر}{https://xn--4gbrim.xn--wgbh1c}
+\mustbe{https://موقع.مصر/}{https://xn--4gbrim.xn--wgbh1c/}
+\mustbe{https://موقع.مصر:8443/a?b=c#d}{https://xn--4gbrim.xn--wgbh1c:8443/a?b=c#d}
+\mustbe{https://موقع.مصر/من-نحن}{https://xn--4gbrim.xn--wgbh1c/%D9%85%D9%86-%D9%86%D8%AD%D9%86}
+\mustbe{https://example.com/a%20b/\%D9\%85}{https://example.com/a%20b/%D9%85}
+\mustbe{https://example.com/a_b/a\_b/~me/\#x}{https://example.com/a_b/a_b/~me/#x}
+\mustbe{https://example.com/a b}{https://example.com/a%20b}
+\mustbe{https://example.com/?q=€&r=👋}{https://example.com/?q=%E2%82%AC&r=%F0%9F%91%8B}
+\mustbe{https://example.com/@موقع}{https://example.com/@%D9%85%D9%88%D9%82%D8%B9}
+\mustbe{https://me@موقع.مصر/}{https://me@xn--4gbrim.xn--wgbh1c/}
+\mustbe{info@موقع.مصر}{info@xn--4gbrim.xn--wgbh1c}
+\mustbe{mailto:info@موقع.مصر?subject=سؤال}{mailto:info@xn--4gbrim.xn--wgbh1c?subject=%D8%B3%D8%A4%D8%A7%D9%84}
+\mustbe{معلومات@موقع.مصر}{%D9%85%D8%B9%D9%84%D9%88%D9%85%D8%A7%D8%AA@xn--4gbrim.xn--wgbh1c}
 % a right-to-left mark on both sides, as copied from a web page
-\check{‏موقع.مصر‏}{xn--4gbrim.xn--wgbh1c}
+\mustbe{‏موقع.مصر‏}{xn--4gbrim.xn--wgbh1c}
 \catcode`\%=14
 \InputIfFileExists{tests/random.inc}{}{}
 \typeout{CHECKS DONE: \checks}
