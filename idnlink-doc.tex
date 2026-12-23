@@ -18,7 +18,7 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{.55\baselineskip}
 \newcommand\cs[1]{\texttt{\textbackslash#1}}
-\newcommand\arg[1]{\texttt{\{}\textit{#1}\texttt{\}}}
+\newcommand\marg[1]{\texttt{\{}\textit{#1}\texttt{\}}}
 \newcommand\opt[1]{\texttt{[}\textit{#1}\texttt{]}}
 \newcommand\key[1]{\par\medskip\texttt{#1}\par\nobreak}
 
@@ -54,7 +54,7 @@ and no shell escape, and works the same with pdf\LaTeX, Xe\LaTeX\ and Lua\LaTeX.
 
 The package loads \textsf{hyperref}. It needs \LaTeX\ from June 2022 or later.
 
-\key{\cs{idnurl}\opt{options}\arg{address}}
+\key{\cs{idnurl}\opt{options}\marg{address}}
 
 Writes the address and links it. The address may be a bare domain name, a complete
 address with a path, or an email address.
@@ -72,7 +72,7 @@ Input & Result \\
 \end{tabular}
 \end{center}
 
-\key{\cs{idntoascii}\arg{address}\arg{macro}}
+\key{\cs{idntoascii}\marg{address}\marg{macro}}
 
 Stores the ASCII form in a macro, for a package that needs a plain address, such as
 one that draws a QR code:
@@ -82,7 +82,7 @@ one that draws a QR code:
 \qrcode{\address}
 \end{verbatim}
 
-\key{\cs{idnsetup}\arg{options}}
+\key{\cs{idnsetup}\marg{options}}
 
 Sets options for the rest of the group. The same options can be given to
 \cs{usepackage}.

@@ -8,6 +8,10 @@ export max_print_line=1000
 if command -v python3 > /dev/null; then python3 tests/make_names.py || bad=1; fi
 for engine in pdflatex xelatex lualatex; do
     $engine -interaction=nonstopmode -output-directory="$out" tests/cases.tex > "$out/cases.txt" 2>&1
+    if grep -aq "can't find the format file" "$out/cases.txt"; then
+        echo "$engine: not in this TeX Live"
+        continue
+    fi
     done=$(grep -aho 'CHECKS DONE: [0-9]*' "$out/cases.txt" | head -1)
     wrong=$(grep -a -c '^! ' "$out/cases.txt")
     echo "$engine: ${done:-did not finish}, wrong: $wrong"
