@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        texlive: [TL2022-historic, TL2024-historic, latest]
+        texlive: [TL2022-historic, TL2023-historic, TL2025-historic, latest]
     name: ${{ matrix.texlive }}
     steps:
       - uses: actions/checkout@v5
