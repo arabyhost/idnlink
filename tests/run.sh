@@ -5,7 +5,7 @@ bad=0
 out=$(mktemp -d)
 export TEXINPUTS=".:"
 export max_print_line=1000
-if command -v python3 > /dev/null; then python3 tests/random.py; fi
+if command -v python3 > /dev/null; then python3 tests/make_names.py || bad=1; fi
 for engine in pdflatex xelatex lualatex; do
     $engine -interaction=nonstopmode -output-directory="$out" tests/cases.tex > "$out/cases.txt" 2>&1
     done=$(grep -ho 'CHECKS DONE: [0-9]*' "$out/cases.txt" | head -1)
