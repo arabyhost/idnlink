@@ -60,14 +60,16 @@ Writes the address and links it. The address may be a bare domain name, a comple
 address with a path, or an email address.
 
 \begin{center}
-\begin{tabular}{@{}p{.58\linewidth}l@{}}
+\small
+\begin{tabular}{@{}p{.47\linewidth}l@{}}
 \toprule
 Input & Result \\
 \midrule
 \verb|\idnurl{bücher.example}| & \idnurl{bücher.example} \\
 \verb|\idnurl[show=ascii]{bücher.example}| & \idnurl[show=ascii]{bücher.example} \\
 \verb|\idnurl[show=both]{bücher.example}| & \idnurl[show=both]{bücher.example} \\
-\verb|\idnurl[text=our shop]{bücher.example/shop}| & \idnurl[text=our shop]{bücher.example/shop} \\
+\verb|\idnurl[text=our shop]{bücher.example}| & \idnurl[text=our shop]{bücher.example} \\
+\verb|\idnurl{موقع.مصر}| & \idnurl{موقع.مصر} \\
 \bottomrule
 \end{tabular}
 \end{center}
