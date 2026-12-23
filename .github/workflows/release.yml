@@ -1,0 +1,26 @@
+name: Release
+on:
+  push:
+    tags: ['*']
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Documentation
+        run: |
+          for run in 1 2; do
+            docker run --rm -v "$PWD:/work" -w /work texlive/texlive:latest lualatex -interaction=nonstopmode -halt-on-error idnlink-doc.tex
+          done
+      - name: Archive as CTAN wants it
+        run: |
+          mkdir -p out/idnlink
+          cp README.md CHANGELOG.md idnlink.sty idnlink-doc.tex idnlink-doc.pdf out/idnlink/
+          chmod 644 out/idnlink/*
+          cd out && zip -r idnlink.zip idnlink && zipinfo idnlink.zip
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/idnlink.zip idnlink-doc.pdf --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md."

@@ -1,0 +1,27 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '20 5 2 * *'
+permissions:
+  contents: read
+jobs:
+  tex:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        texlive: [TL2022-historic, TL2024-historic, latest]
+    name: ${{ matrix.texlive }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Three engines
+        run: docker run --rm -v "$PWD:/work" -w /work texlive/texlive:${{ matrix.texlive }} bash tests/run.sh
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install pypdf
+      - name: The links in the PDF
+        run: for f in result/links-*.pdf; do echo "$f"; python tests/pdflinks.py "$f" tests/links.txt || exit 1; done

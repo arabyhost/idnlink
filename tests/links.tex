@@ -1,0 +1,15 @@
+% What the PDF really holds: the links, and the text that a reader sees.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{idnlink}
+\begin{document}
+\idnurl{bücher.example}
+
+\idnurl[show=both]{https://bücher.example/über-uns?a=1&b=2#top}
+
+\idnurl[text=Our site]{موقع.مصر} and \idnurl[show=ascii]{info@موقع.مصر}
+
+\footnote{\idnurl[scheme=http, show=ascii]{例え.テスト/a\_b}}
+
+\section{See \idnurl[text=the site]{موقع.مصر/من-نحن}}
+\end{document}

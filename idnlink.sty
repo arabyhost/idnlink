@@ -1,0 +1,464 @@
+%% idnlink.sty: links to addresses with Arabic and other non-Latin domain names
+%%
+%% Copyright 2026 ArabyHost <support@arabyhost.com>
+%%
+%% This work may be distributed and/or modified under the conditions of the
+%% LaTeX Project Public License, either version 1.3c of this license or (at
+%% your option) any later version. The latest version of this license is in
+%% https://www.latex-project.org/lppl.txt and version 1.3c or later is part
+%% of all distributions of LaTeX version 2008 or later.
+%%
+%% This work has the LPPL maintenance status `maintained'.
+%% The Current Maintainer of this work is ArabyHost.
+%% This work consists of the files idnlink.sty and idnlink-doc.tex and the
+%% derived file idnlink-doc.pdf.
+%%
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesExplPackage {idnlink} {2026-12-23} {1.0.0}
+  {Links to addresses with non-Latin domain names}
+
+\RequirePackage { hyperref }
+
+%% Variables
+
+\str_new:N  \l__idnlink_typed_str
+\str_new:N  \l__idnlink_ascii_str
+\str_new:N  \l__idnlink_url_str
+\str_new:N  \l__idnlink_part_str
+\str_new:N  \l__idnlink_hex_str
+\seq_new:N  \l__idnlink_points_seq
+\seq_new:N  \l__idnlink_label_seq
+\seq_new:N  \l__idnlink_parts_seq
+\int_new:N  \l__idnlink_point_int
+\int_new:N  \l__idnlink_all_int
+\int_new:N  \l__idnlink_basic_int
+\int_new:N  \l__idnlink_done_int
+\int_new:N  \l__idnlink_n_int
+\int_new:N  \l__idnlink_next_int
+\int_new:N  \l__idnlink_delta_int
+\int_new:N  \l__idnlink_bias_int
+\int_new:N  \l__idnlink_q_int
+\int_new:N  \l__idnlink_k_int
+\int_new:N  \l__idnlink_t_int
+\bool_new:N \l__idnlink_unicode_bool
+
+\bool_lazy_or:nnT { \sys_if_engine_luatex_p: } { \sys_if_engine_xetex_p: }
+  { \bool_set_true:N \l__idnlink_unicode_bool }
+% What the engine hands us: characters, or the bytes of a UTF-8 file
+\str_new:N \l__idnlink_native_str
+\bool_if:NF \l__idnlink_unicode_bool
+  { \str_set:Nn \l__idnlink_native_str { utf8 } }
+
+\cs_generate_variant:Nn \regex_extract_once:nnNTF { nV }
+\cs_generate_variant:Nn \str_replace_all:Nnn { Nee }
+\cs_generate_variant:Nn \str_put_right:Nn { Ne }
+\cs_generate_variant:Nn \str_set:Nn { Ne }
+\cs_generate_variant:Nn \str_set_convert:Nnnn { NnVn }
+
+%% Messages
+
+\msg_new:nnn { idnlink } { space }
+  { The~address~`#1'~has~a~space~in~its~domain~name;~it~was~left~out. }
+\msg_new:nnn { idnlink } { tatweel }
+  {
+    The~domain~name~in~`#1'~has~an~Arabic~tatweel~(U+0640).~
+    No~registry~accepts~one,~so~the~link~cannot~work.
+  }
+\msg_new:nnn { idnlink } { long }
+  { A~part~of~the~domain~name~in~`#1'~is~longer~than~63~characters~in~ASCII. }
+
+%% From a string to its code points
+
+% #1: the string; #2: a sequence that receives the code points as numbers
+\cs_new_protected:Npn \__idnlink_points:nN #1#2
+  {
+    \seq_clear:N #2
+    \tl_if_empty:nF {#1}
+      {
+        \str_set_convert:NnVn \l__idnlink_hex_str {#1}
+          \l__idnlink_native_str { utf32be/hex }
+        \cs_set_protected:Npn \__idnlink_eight:nnnnnnnn ##1##2##3##4##5##6##7##8
+          {
+            \quark_if_recursion_tail_stop:n {##1}
+            \int_set:Nn \l__idnlink_point_int
+              { \int_from_hex:n { ##1##2##3##4##5##6##7##8 } }
+            \seq_put_right:NV #2 \l__idnlink_point_int
+            \__idnlink_eight:nnnnnnnn
+          }
+        \exp_after:wN \__idnlink_eight:nnnnnnnn \l__idnlink_hex_str
+          \q_recursion_tail \q_recursion_tail \q_recursion_tail \q_recursion_tail
+          \q_recursion_tail \q_recursion_tail \q_recursion_tail \q_recursion_tail
+          \q_recursion_stop
+      }
+  }
+\cs_new_protected:Npn \__idnlink_eight:nnnnnnnn #1#2#3#4#5#6#7#8 { }
+
+%% The domain name
+
+% Adds the ASCII form of the domain name #1 to \l__idnlink_ascii_str
+\cs_new_protected:Npn \__idnlink_host:n #1
+  {
+    \__idnlink_points:nN {#1} \l__idnlink_points_seq
+    \seq_clear:N \l__idnlink_label_seq
+    \seq_map_inline:Nn \l__idnlink_points_seq
+      {
+        \int_case:nnF {##1}
+          {
+            % The full stop, and the three that count as one in a domain name
+            { "002E } { \__idnlink_dot: }
+            { "3002 } { \__idnlink_dot: }
+            { "FF0E } { \__idnlink_dot: }
+            { "FF61 } { \__idnlink_dot: }
+            % Marks that nobody sees, picked up with a copied address
+            { "00AD } { } { "061C } { } { "200B } { } { "200E } { } { "200F } { }
+            { "202A } { } { "202B } { } { "202C } { } { "202D } { } { "202E } { }
+            { "2066 } { } { "2067 } { } { "2068 } { } { "2069 } { } { "FEFF } { }
+            { "0020 }
+              { \msg_error:nnV { idnlink } { space } \l__idnlink_typed_str }
+            { "0640 }
+              {
+                \msg_warning:nnV { idnlink } { tatweel } \l__idnlink_typed_str
+                \seq_put_right:Nn \l__idnlink_label_seq {##1}
+              }
+          }
+          {
+            \int_set:Nn \l__idnlink_point_int {##1}
+            \__idnlink_lower:
+            \seq_put_right:NV \l__idnlink_label_seq \l__idnlink_point_int
+          }
+      }
+    \__idnlink_label:
+  }
+
+% A domain name is written in small letters. The engines disagree on what they
+% know about capitals, so the scripts that have them are listed here: Latin,
+% Greek and Cyrillic.
+\cs_new_protected:Npn \__idnlink_lower:
+  {
+    \__idnlink_lower:nnn { "0041 } { "005A } { 32 }
+    \int_compare:nNnF { \l__idnlink_point_int } = { "00D7 }
+      { \__idnlink_lower:nnn { "00C0 } { "00DE } { 32 } }
+    \__idnlink_lower_pair:nnn { "0100 } { "012F } { 0 }
+    \__idnlink_lower_pair:nnn { "0132 } { "0137 } { 0 }
+    \__idnlink_lower_pair:nnn { "0139 } { "0148 } { 1 }
+    \__idnlink_lower_pair:nnn { "014A } { "0177 } { 0 }
+    \__idnlink_lower:nnn { "0178 } { "0178 } { -121 }
+    \__idnlink_lower_pair:nnn { "0179 } { "017E } { 1 }
+    \__idnlink_lower:nnn { "0386 } { "0386 } { 38 }
+    \__idnlink_lower:nnn { "0388 } { "038A } { 37 }
+    \__idnlink_lower:nnn { "038C } { "038C } { 64 }
+    \__idnlink_lower:nnn { "038E } { "038F } { 63 }
+    \__idnlink_lower:nnn { "0391 } { "03AB } { 32 }
+    \__idnlink_lower:nnn { "0400 } { "040F } { 80 }
+    \__idnlink_lower:nnn { "0410 } { "042F } { 32 }
+    \__idnlink_lower_pair:nnn { "0490 } { "04BF } { 0 }
+  }
+% #1 to #2: the capitals; #3: how far their small letters are
+\cs_new_protected:Npn \__idnlink_lower:nnn #1#2#3
+  {
+    \bool_lazy_or:nnF
+      { \int_compare_p:nNn { \l__idnlink_point_int } < {#1} }
+      { \int_compare_p:nNn { \l__idnlink_point_int } > {#2} }
+      {
+        \int_add:Nn \l__idnlink_point_int {#3}
+      }
+  }
+% The same where capital and small letter take turns; #3: 1 if capitals are odd
+\cs_new_protected:Npn \__idnlink_lower_pair:nnn #1#2#3
+  {
+    \bool_lazy_all:nT
+      {
+        { ! \int_compare_p:nNn { \l__idnlink_point_int } < {#1} }
+        { ! \int_compare_p:nNn { \l__idnlink_point_int } > {#2} }
+        { \int_compare_p:nNn { \int_mod:nn { \l__idnlink_point_int } { 2 } } = {#3} }
+      }
+      { \int_incr:N \l__idnlink_point_int }
+  }
+
+\cs_new_protected:Npn \__idnlink_dot:
+  {
+    \__idnlink_label:
+    \str_put_right:Nn \l__idnlink_ascii_str { . }
+  }
+
+% One label, that is the part between two dots
+\cs_new_protected:Npn \__idnlink_label:
+  {
+    \str_clear:N \l__idnlink_part_str
+    \int_zero:N \l__idnlink_done_int
+    \int_set:Nn \l__idnlink_all_int { \seq_count:N \l__idnlink_label_seq }
+    \seq_map_inline:Nn \l__idnlink_label_seq
+      {
+        \int_compare:nNnT {##1} < { 128 }
+          {
+            \str_put_right:Ne \l__idnlink_part_str { \char_generate:nn {##1} { 12 } }
+            \int_incr:N \l__idnlink_done_int
+          }
+      }
+    \int_compare:nNnT { \l__idnlink_done_int } < { \l__idnlink_all_int }
+      { \__idnlink_punycode: }
+    \int_compare:nNnT { \str_count:N \l__idnlink_part_str } > { 63 }
+      { \msg_error:nnV { idnlink } { long } \l__idnlink_typed_str }
+    \str_put_right:NV \l__idnlink_ascii_str \l__idnlink_part_str
+    \seq_clear:N \l__idnlink_label_seq
+  }
+
+% Punycode, RFC 3492, section 6.3
+\cs_new_protected:Npn \__idnlink_punycode:
+  {
+    \int_set:Nn \l__idnlink_n_int { 128 }
+    \int_zero:N \l__idnlink_delta_int
+    \int_set:Nn \l__idnlink_bias_int { 72 }
+    \int_set_eq:NN \l__idnlink_basic_int \l__idnlink_done_int
+    \str_put_left:Nn \l__idnlink_part_str { xn-- }
+    \int_compare:nNnT { \l__idnlink_basic_int } > { 0 }
+      { \str_put_right:Nn \l__idnlink_part_str { - } }
+    \int_while_do:nNnn { \l__idnlink_done_int } < { \l__idnlink_all_int }
+      {
+        \int_set_eq:NN \l__idnlink_next_int \c_max_int
+        \seq_map_inline:Nn \l__idnlink_label_seq
+          {
+            \bool_lazy_and:nnT
+              { ! \int_compare_p:nNn {##1} < { \l__idnlink_n_int } }
+              { \int_compare_p:nNn {##1} < { \l__idnlink_next_int } }
+              { \int_set:Nn \l__idnlink_next_int {##1} }
+          }
+        \int_add:Nn \l__idnlink_delta_int
+          {
+            ( \l__idnlink_next_int - \l__idnlink_n_int )
+            * ( \l__idnlink_done_int + 1 )
+          }
+        \int_set_eq:NN \l__idnlink_n_int \l__idnlink_next_int
+        \seq_map_inline:Nn \l__idnlink_label_seq
+          {
+            \int_compare:nNnT {##1} < { \l__idnlink_n_int }
+              { \int_incr:N \l__idnlink_delta_int }
+            \int_compare:nNnT {##1} = { \l__idnlink_n_int }
+              { \__idnlink_delta: }
+          }
+        \int_incr:N \l__idnlink_delta_int
+        \int_incr:N \l__idnlink_n_int
+      }
+  }
+
+% Writes the current delta and adapts the bias
+\cs_new_protected:Npn \__idnlink_delta:
+  {
+    \int_set_eq:NN \l__idnlink_q_int \l__idnlink_delta_int
+    \int_set:Nn \l__idnlink_k_int { 36 }
+    \__idnlink_threshold:
+    \int_until_do:nNnn { \l__idnlink_q_int } < { \l__idnlink_t_int }
+      {
+        \__idnlink_digit:n
+          {
+            \l__idnlink_t_int + \int_mod:nn
+              { \l__idnlink_q_int - \l__idnlink_t_int } { 36 - \l__idnlink_t_int }
+          }
+        \int_set:Nn \l__idnlink_q_int
+          {
+            \int_div_truncate:nn
+              { \l__idnlink_q_int - \l__idnlink_t_int } { 36 - \l__idnlink_t_int }
+          }
+        \int_add:Nn \l__idnlink_k_int { 36 }
+        \__idnlink_threshold:
+      }
+    \__idnlink_digit:n { \l__idnlink_q_int }
+    \int_set:Nn \l__idnlink_delta_int
+      {
+        \int_div_truncate:nn { \l__idnlink_delta_int }
+          {
+            \int_compare:nNnTF { \l__idnlink_done_int } = { \l__idnlink_basic_int }
+              { 700 } { 2 }
+          }
+      }
+    \int_add:Nn \l__idnlink_delta_int
+      { \int_div_truncate:nn { \l__idnlink_delta_int } { \l__idnlink_done_int + 1 } }
+    \int_zero:N \l__idnlink_k_int
+    \int_while_do:nNnn { \l__idnlink_delta_int } > { 455 }
+      {
+        \int_set:Nn \l__idnlink_delta_int
+          { \int_div_truncate:nn { \l__idnlink_delta_int } { 35 } }
+        \int_add:Nn \l__idnlink_k_int { 36 }
+      }
+    \int_set:Nn \l__idnlink_bias_int
+      {
+        \l__idnlink_k_int + \int_div_truncate:nn
+          { 36 * \l__idnlink_delta_int } { \l__idnlink_delta_int + 38 }
+      }
+    \int_zero:N \l__idnlink_delta_int
+    \int_incr:N \l__idnlink_done_int
+  }
+
+\cs_new_protected:Npn \__idnlink_threshold:
+  {
+    \int_set:Nn \l__idnlink_t_int
+      {
+        \int_max:nn { 1 }
+          { \int_min:nn { 26 } { \l__idnlink_k_int - \l__idnlink_bias_int } }
+      }
+  }
+
+% 0 to 25 are the letters, 26 to 35 the digits
+\cs_new_protected:Npn \__idnlink_digit:n #1
+  {
+    \int_set:Nn \l__idnlink_point_int {#1}
+    \int_add:Nn \l__idnlink_point_int
+      { \int_compare:nNnTF { \l__idnlink_point_int } < { 26 } { 97 } { 22 } }
+    \str_put_right:Ne \l__idnlink_part_str
+      { \char_generate:nn { \l__idnlink_point_int } { 12 } }
+  }
+
+%% What comes before or after the domain name
+
+% Adds #1 to \l__idnlink_ascii_str, with everything outside ASCII as %XX
+\cs_new_protected:Npn \__idnlink_rest:n #1
+  {
+    \__idnlink_points:nN {#1} \l__idnlink_points_seq
+    \seq_map_inline:Nn \l__idnlink_points_seq
+      {
+        \bool_lazy_and:nnTF
+          { \int_compare_p:nNn {##1} > { 32 } }
+          { \int_compare_p:nNn {##1} < { 127 } }
+          { \str_put_right:Ne \l__idnlink_ascii_str { \char_generate:nn {##1} { 12 } } }
+          { \__idnlink_bytes:n {##1} }
+      }
+  }
+
+% The bytes of the code point #1 in UTF-8
+\cs_new_protected:Npn \__idnlink_bytes:n #1
+  {
+    \int_compare:nNnTF {#1} < { "80 }
+      { \__idnlink_byte:n {#1} }
+      {
+        \int_compare:nNnTF {#1} < { "800 }
+          { \__idnlink_byte:n { "C0 + \int_div_truncate:nn {#1} { "40 } } }
+          {
+            \int_compare:nNnTF {#1} < { "10000 }
+              { \__idnlink_byte:n { "E0 + \int_div_truncate:nn {#1} { "1000 } } }
+              {
+                \__idnlink_byte:n { "F0 + \int_div_truncate:nn {#1} { "40000 } }
+                \__idnlink_tail:nn {#1} { "1000 }
+              }
+            \__idnlink_tail:nn {#1} { "40 }
+          }
+        \__idnlink_tail:nn {#1} { 1 }
+      }
+  }
+\cs_new_protected:Npn \__idnlink_tail:nn #1#2
+  { \__idnlink_byte:n { "80 + \int_mod:nn { \int_div_truncate:nn {#1} {#2} } { "40 } } }
+\cs_new_protected:Npn \__idnlink_byte:n #1
+  {
+    \str_put_right:Ne \l__idnlink_ascii_str
+      {
+        \c_percent_str
+        \int_compare:nNnT {#1} < { 16 } { 0 }
+        \int_to_Hex:n {#1}
+      }
+  }
+
+%% The address
+
+% \% and \# and so on are written as in \href
+\cs_new_protected:Npn \__idnlink_unescape:N #1
+  {
+    \str_replace_all:Nee #1 { \c_hash_str \c_hash_str } { \c_hash_str }
+    \clist_map_inline:nn
+      { \c_hash_str , \c_percent_str , \c_ampersand_str , \c_underscore_str , \c_tilde_str }
+      { \str_replace_all:Nee #1 { \c_backslash_str ##1 } { ##1 } }
+  }
+
+% Sets \l__idnlink_ascii_str (as typed) and \l__idnlink_url_str (for the link)
+\cs_new_protected:Npn \__idnlink_address:n #1
+  {
+    \str_set:Nn \l__idnlink_typed_str {#1}
+    \__idnlink_unescape:N \l__idnlink_typed_str
+    \str_clear:N \l__idnlink_ascii_str
+    \regex_extract_once:nVNTF
+      { \A (mailto:)? ([^\x40/]*\x40) ([^?]*) (.*) \Z }
+      \l__idnlink_typed_str \l__idnlink_parts_seq
+      {
+        \exp_args:Ne \__idnlink_rest:n { \seq_item:Nn \l__idnlink_parts_seq { 3 } }
+        \exp_args:Ne \__idnlink_host:n { \seq_item:Nn \l__idnlink_parts_seq { 4 } }
+        \exp_args:Ne \__idnlink_rest:n { \seq_item:Nn \l__idnlink_parts_seq { 5 } }
+        \__idnlink_finish:n { mailto: }
+      }
+      {
+        \regex_extract_once:nVNTF
+          { \A ([A-Za-z][A-Za-z0-9+.\-]*://)? ([^/?\x23\x40]*\x40)? ([^/?\x23:]*) (.*) \Z }
+          \l__idnlink_typed_str \l__idnlink_parts_seq
+          {
+            \exp_args:Ne \__idnlink_rest:n { \seq_item:Nn \l__idnlink_parts_seq { 3 } }
+            \exp_args:Ne \__idnlink_host:n { \seq_item:Nn \l__idnlink_parts_seq { 4 } }
+            \exp_args:Ne \__idnlink_rest:n { \seq_item:Nn \l__idnlink_parts_seq { 5 } }
+            \__idnlink_finish:n { \l__idnlink_scheme_str :// }
+          }
+          { }
+      }
+  }
+\cs_new_protected:Npn \__idnlink_finish:n #1
+  {
+    \str_set:Ne \l__idnlink_part_str { \seq_item:Nn \l__idnlink_parts_seq { 2 } }
+    \str_set:Ne \l__idnlink_url_str
+      {
+        \str_if_empty:NTF \l__idnlink_part_str {#1} { \l__idnlink_part_str }
+        \l__idnlink_ascii_str
+      }
+    \str_put_left:NV \l__idnlink_ascii_str \l__idnlink_part_str
+  }
+
+%% Commands
+
+\tl_new:N \l__idnlink_show_tl
+\keys_define:nn { idnlink }
+  {
+    text    .tl_set:N   = \l__idnlink_text_tl ,
+    scheme  .str_set:N  = \l__idnlink_scheme_str ,
+    scheme  .initial:n  = https ,
+    show    .choices:nn = { typed , ascii , both }
+      { \tl_set_eq:NN \l__idnlink_show_tl \l_keys_choice_tl } ,
+    show    .initial:n  = typed ,
+  }
+\NewDocumentCommand \idnsetup { m } { \keys_set:nn { idnlink } {#1} }
+
+\cs_new_protected:Npn \__idnlink_typed:n #1
+  {
+    \bool_if:NTF \l__idnlink_unicode_bool
+      { \l__idnlink_typed_str } {#1}
+  }
+\cs_new_protected:Npn \__idnlink_ascii:
+  { \exp_args:NV \nolinkurl \l__idnlink_ascii_str }
+
+\NewDocumentCommand \idnurl { O{} m }
+  {
+    \mode_leave_vertical:
+    \group_begin:
+      \keys_set:nn { idnlink } {#1}
+      \__idnlink_address:n {#2}
+      \exp_args:NV \href \l__idnlink_url_str
+        {
+          \tl_if_empty:NTF \l__idnlink_text_tl
+            {
+              \str_case:Vn \l__idnlink_show_tl
+                {
+                  { typed } { \__idnlink_typed:n {#2} }
+                  { ascii } { \__idnlink_ascii: }
+                  { both }  { \__idnlink_typed:n {#2} \ (\__idnlink_ascii:) }
+                }
+            }
+            { \l__idnlink_text_tl }
+        }
+    \group_end:
+  }
+
+% \idntoascii{address}{\macro}: the address in ASCII, for other commands
+\NewDocumentCommand \idntoascii { m m }
+  {
+    \group_begin:
+      \__idnlink_address:n {#1}
+      \exp_args:NNNV
+    \group_end:
+    \tl_set:Nn #2 \l__idnlink_ascii_str
+  }
+
+\ProcessKeyOptions [ idnlink ]
+\endinput

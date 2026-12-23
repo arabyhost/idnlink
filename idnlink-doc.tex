@@ -1,0 +1,151 @@
+% Documentation of idnlink. Compile twice with LuaLaTeX.
+% Copyright 2026 ArabyHost. LaTeX Project Public License 1.3c or later.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.7cm]{geometry}
+\usepackage[bidi=basic,english]{babel}
+\babelprovide[import]{arabic}
+\usepackage{fontspec}
+\babelfont[arabic]{rm}[Scale=1.15]{Amiri}
+\babelfont[arabic]{tt}[Scale=1.15]{Amiri}
+\babelprovide[onchar=ids fonts]{arabic}
+\usepackage{booktabs,array}
+\usepackage{idnlink}
+\usepackage{xcolor}
+\definecolor{link}{HTML}{0B5C4A}
+\hypersetup{colorlinks, allcolors=link,
+  pdftitle={idnlink: links to addresses with non-Latin domain names},
+  pdfauthor={ArabyHost}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.55\baselineskip}
+\newcommand\cs[1]{\texttt{\textbackslash#1}}
+\newcommand\arg[1]{\texttt{\{}\textit{#1}\texttt{\}}}
+\newcommand\opt[1]{\texttt{[}\textit{#1}\texttt{]}}
+\newcommand\key[1]{\par\medskip\texttt{#1}\par\nobreak}
+
+\title{\textsf{idnlink}\\[.3ex]\large Links to addresses with Arabic and other non-Latin domain names}
+\author{ArabyHost\thanks{support@arabyhost.com}}
+\date{Version 1.0.0, 23 December 2026}
+
+\begin{document}
+\maketitle
+
+\section{The problem}
+
+A domain name can be written in Arabic, Cyrillic, Greek, Chinese and many other
+scripts. \foreignlanguage{arabic}{موقع.مصر} is a complete address. The domain name
+system itself only knows ASCII, so each part of such a name also has an ASCII form
+that begins with \texttt{xn--}. A browser shows the first and asks for the second.
+
+A PDF has to hold the second. Its format allows only ASCII in a link, and what a
+reader does with anything else depends on the reader. Typing
+\verb|\href{https://موقع.مصر}{...}| therefore gives a link that works on one
+computer and not on the next, while typing the ASCII form by hand invites mistakes
+that nobody sees: \texttt{xn-{}-4gbrim.xn-{}-wgbh1c} does not look right or wrong.
+
+\textsf{idnlink} takes the address as people write it, shows it that way and puts the
+ASCII form in the link. It does the conversion itself in \TeX, with no other program
+and no shell escape, and works the same with pdf\LaTeX, Xe\LaTeX\ and Lua\LaTeX.
+
+\section{Use}
+
+\begin{verbatim}
+\usepackage{idnlink}
+\end{verbatim}
+
+The package loads \textsf{hyperref}. It needs \LaTeX\ from June 2022 or later.
+
+\key{\cs{idnurl}\opt{options}\arg{address}}
+
+Writes the address and links it. The address may be a bare domain name, a complete
+address with a path, or an email address.
+
+\begin{center}
+\begin{tabular}{@{}p{.58\linewidth}l@{}}
+\toprule
+Input & Result \\
+\midrule
+\verb|\idnurl{bücher.example}| & \idnurl{bücher.example} \\
+\verb|\idnurl[show=ascii]{bücher.example}| & \idnurl[show=ascii]{bücher.example} \\
+\verb|\idnurl[show=both]{bücher.example}| & \idnurl[show=both]{bücher.example} \\
+\verb|\idnurl[text=our shop]{bücher.example/shop}| & \idnurl[text=our shop]{bücher.example/shop} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\key{\cs{idntoascii}\arg{address}\arg{macro}}
+
+Stores the ASCII form in a macro, for a package that needs a plain address, such as
+one that draws a QR code:
+
+\begin{verbatim}
+\idntoascii{https://موقع.مصر}{\address}
+\qrcode{\address}
+\end{verbatim}
+
+\key{\cs{idnsetup}\arg{options}}
+
+Sets options for the rest of the group. The same options can be given to
+\cs{usepackage}.
+
+\section{Options}
+
+\begin{description}
+\item[\texttt{show = typed} \textnormal{(default)}, \texttt{ascii}, \texttt{both}]
+  What the reader sees: the address as you typed it, its ASCII form, or the first
+  with the second in brackets. The ASCII form helps on paper, where the reader has
+  to type the address and may not have the keyboard for it.
+\item[\texttt{text =} \textit{words}]
+  Shows these words instead.
+\item[\texttt{scheme = https} \textnormal{(default)}]
+  What to put before an address that has none.
+\end{description}
+
+\section{What happens to an address}
+
+\begin{description}
+\item[Domain name] Each part that is not ASCII is converted with Punycode
+  (RFC~3492) and gets \texttt{xn-{}-} in front. Latin, Greek and Cyrillic capitals
+  become small letters first. The Chinese and Japanese full stops count as dots.
+  Marks that a copied address often carries and nobody sees, such as the
+  right-to-left mark, are left out.
+\item[Path and query] Characters outside ASCII become the bytes of their UTF-8 form
+  as \texttt{\%XX}, and so does a space. Everything in ASCII stays as it is, so an
+  address that is encoded already is not encoded twice. Write \verb|\%| and
+  \verb|\#| as you would in \cs{href}.
+\item[Email address] The name before the @ is treated like a path, the domain name
+  like a domain name.
+\end{description}
+
+The package stops with an error when a domain name holds a space, or when a part of it
+is longer than the 63 characters that the domain name system allows. It warns about an
+Arabic tatweel, the stroke that stretches a word: no registry accepts it in a name.
+
+\section{Limits}
+
+\begin{itemize}
+\item Type letters with accents as single characters, which is what keyboards do. A
+  letter followed by a separate combining accent is not joined.
+\item The package does not check whether a registry would accept the name, or whether
+  the name exists.
+\item With \texttt{show=typed}, the document needs a font and a language set-up for the
+  script. With \texttt{text} or \texttt{show=ascii} it does not, which also makes these
+  the way to link an Arabic address from a document set with pdf\LaTeX.
+\end{itemize}
+
+\section{Tests}
+
+The package is tested with three engines and with \TeX\ Live from 2022 to today: a list
+of fixed addresses, 400 names made at random in ten scripts and compared with the answer
+of Python's own Punycode, and the links read back from a finished PDF.
+
+Source and tests: \url{https://github.com/arabyhost/idnlink}.
+To convert one name by hand, in either direction, there is a
+\href{https://arabyhost.com/en/tools/punycode-converter/}{converter in the browser}.
+
+\section{Licence}
+
+LaTeX Project Public License, version 1.3c or later. The maintainer is ArabyHost.
+The package was written with the help of an AI assistant (Claude); the tests above are
+part of the repository, so that anybody can repeat them.
+
+\end{document}
