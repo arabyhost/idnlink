@@ -51,6 +51,8 @@
 
 \cs_generate_variant:Nn \regex_extract_once:nnNTF { nV }
 \cs_generate_variant:Nn \str_replace_all:Nnn { Nee }
+\cs_generate_variant:Nn \tl_replace_all:Nnn { Nen }
+\cs_generate_variant:Nn \tl_set_rescan:Nnn { NnV }
 \cs_generate_variant:Nn \str_put_right:Nn { Ne }
 \cs_generate_variant:Nn \str_set:Nn { Ne }
 \cs_generate_variant:Nn \str_set_convert:Nnnn { NnVn }
@@ -409,6 +411,7 @@
 %% Commands
 
 \tl_new:N \l__idnlink_show_tl
+\tl_new:N \l__idnlink_typed_tl
 \keys_define:nn { idnlink }
   {
     text    .tl_set:N   = \l__idnlink_text_tl ,
@@ -420,10 +423,19 @@
   }
 \NewDocumentCommand \idnsetup { m } { \keys_set:nn { idnlink } {#1} }
 
-\cs_new_protected:Npn \__idnlink_typed:n #1
+% The address as typed. With pdfTeX its bytes have to be read again as letters,
+% while & and # and the like stay the plain signs that they are in an address.
+\cs_new_protected:Npn \__idnlink_typed:
   {
     \bool_if:NTF \l__idnlink_unicode_bool
-      { \l__idnlink_typed_str } {#1}
+      { \l__idnlink_typed_str }
+      {
+        \tl_set_rescan:NnV \l__idnlink_typed_tl
+          { \int_step_inline:nnn { 33 } { 126 } { \char_set_catcode_other:n {##1} } }
+          \l__idnlink_typed_str
+        \tl_replace_all:Nen \l__idnlink_typed_tl { \c_underscore_str } { \textunderscore }
+        \l__idnlink_typed_tl
+      }
   }
 \cs_new_protected:Npn \__idnlink_ascii:
   { \exp_args:NV \nolinkurl \l__idnlink_ascii_str }
@@ -440,9 +452,9 @@
             {
               \str_case:Vn \l__idnlink_show_tl
                 {
-                  { typed } { \__idnlink_typed:n {#2} }
+                  { typed } { \__idnlink_typed: }
                   { ascii } { \__idnlink_ascii: }
-                  { both }  { \__idnlink_typed:n {#2} \ (\__idnlink_ascii:) }
+                  { both }  { \__idnlink_typed: \ (\__idnlink_ascii:) }
                 }
             }
             { \l__idnlink_text_tl }
